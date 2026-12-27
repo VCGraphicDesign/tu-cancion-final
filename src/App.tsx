@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Examples from './pages/Examples';
@@ -13,6 +13,35 @@ import Legal from './pages/Legal';
 import FinalPayment from './pages/FinalPayment';
 import { User } from './types';
 import { authService } from './services/firebase';
+
+const PUBLIC_CANONICAL_URLS: Record<string, string> = {
+  '/': 'https://tucancion.app/',
+  '/examples': 'https://tucancion.app/examples',
+  '/precios': 'https://tucancion.app/precios',
+  '/legal': 'https://tucancion.app/legal',
+};
+
+const CanonicalUpdater: React.FC = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    const canonicalUrl = PUBLIC_CANONICAL_URLS[normalizedPath];
+    if (!canonicalUrl) return;
+
+    let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.setAttribute('rel', 'canonical');
+      document.head.appendChild(link);
+    }
+    if (link.getAttribute('href') !== canonicalUrl) {
+      link.setAttribute('href', canonicalUrl);
+    }
+  }, [pathname]);
+
+  return null;
+};
 
 const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -39,6 +68,7 @@ const App: React.FC = () => {
 
   return (
     <Router>
+      <CanonicalUpdater />
       <Layout user={user} onLogout={handleLogout}>
         <Routes>
           <Route path="/" element={<Home user={user} />} />
