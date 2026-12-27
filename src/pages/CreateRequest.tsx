@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Music, Zap, Gift, ChevronRight } from 'lucide-react';
 import { orderService } from '../services/firebase';
+import { getActivePricingItems, PricingIcon, PricingPackageType } from '../data/pricingContent';
 
 // LISTAS COMPLETAS MANTENIDAS INTACTAS
 const GÉNEROS_OPCIONES = [
@@ -31,10 +32,26 @@ interface Package {
   name: string;
   songs: number;
   price: number;
+  packageType: PricingPackageType;
   icon: React.ReactNode;
   discount?: string;
   tag?: string;
 }
+
+const renderPackageIcon = (icon?: PricingIcon): React.ReactNode => {
+  if (icon === 'duo') {
+    return (
+      <div className="flex gap-0.5">
+        <Music className="w-4 h-4" />
+        <Music className="w-4 h-4" />
+      </div>
+    );
+  }
+  if (icon === 'gift') {
+    return <Gift className="w-5 h-5" />;
+  }
+  return <Music className="w-5 h-5" />;
+};
 
 interface CreateRequestProps {
   user: any;
@@ -49,24 +66,46 @@ const CreateRequest: React.FC<CreateRequestProps> = ({ user }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const PACKAGES: Package[] = [
-    { id: '1', name: '1 Canción', songs: 1, price: 30000, icon: <Music className="w-5 h-5" /> },
-    { id: '2', name: '2 Canciones', songs: 2, price: 45000, icon: <div className="flex gap-0.5"><Music className="w-4 h-4"/><Music className="w-4 h-4"/></div>, discount: '-25%' },
-    { id: '3', name: '3 Canciones', songs: 3, price: 60000, icon: <Gift className="w-5 h-5" />, tag: '¡MEJOR OFERTA!' }
-  ];
+  const PACKAGES: Package[] = getActivePricingItems()
+    .filter((item): item is typeof item & { packageType: PricingPackageType; songs: number } =>
+      Boolean(item.packageType) && typeof item.songs === 'number'
+    )
+    .map((item) => ({
+      id: item.id,
+      name: item.title,
+      songs: item.songs,
+      price: item.price,
+      packageType: item.packageType,
+      icon: renderPackageIcon(item.icon),
+      discount: item.badgeVariant === 'orange' ? item.badge : undefined,
+      tag: item.badgeVariant === 'purple' ? item.badge : undefined,
+    }));
 
   const handlePackageSelect = (pkg: Package) => {
     setSelectedPackage(pkg);
-    setSongsData(Array(pkg.songs).fill({ genre: '', mood: '', occasion: '', instruments: [], singer: '', story: '' }));
+    setSongsData(
+      Array.from({ length: pkg.songs }, () => ({
+        genre: '',
+        mood: '',
+        occasion: '',
+        instruments: [],
+        singer: '',
+        story: '',
+        storyAuthorized: false
+      }))
+    );
+    setErrorMessage(null);
     setStep(2);
     setSubStep(1);
     setCurrentSongIndex(0);
   };
 
   const updateCurrentSong = (field: string, value: any) => {
-    const newSongsData = [...songsData];
-    newSongsData[currentSongIndex] = { ...newSongsData[currentSongIndex], [field]: value };
-    setSongsData(newSongsData);
+    setSongsData((prev) =>
+      prev.map((song, index) =>
+        index === currentSongIndex ? { ...song, [field]: value } : song
+      )
+    );
   };
 
   const toggleInstrument = (inst: string) => {
@@ -82,18 +121,24 @@ const CreateRequest: React.FC<CreateRequestProps> = ({ user }) => {
       return;
     }
     
+    if (songsData.some((song) => !song?.storyAuthorized)) {
+      setErrorMessage("Debes autorizar el uso de la historia en cada canción para continuar.");
+      return;
+    }
+    
     try {
       // Crear UN solo pedido con todas las canciones
       const newOrder = await orderService.create(user.uid, { 
-        package: selectedPackage?.id === '1' ? 'single' : selectedPackage?.id === '2' ? 'duo' : 'trio',
-        price: selectedPackage?.price || 30000,
+        package: selectedPackage?.packageType || 'single',
+        price: selectedPackage?.price || 9990,
         songsData: songsData.map(song => ({
           genre: song?.genre || '',
           mood: song?.mood || '',
           occasion: song?.occasion || '',
           singer: song?.singer || '',
           instruments: song?.instruments || [],
-          story: song?.story || ''
+          story: song?.story || '',
+          storyAuthorized: Boolean(song?.storyAuthorized)
         })),
         customerEmail: user.email || '',
         customerName: user.displayName || user.email || 'Cliente'
@@ -113,7 +158,8 @@ const CreateRequest: React.FC<CreateRequestProps> = ({ user }) => {
           occasion: song?.occasion || '',
           singer: song?.singer || '',
           instruments: song?.instruments || [],
-          story: song?.story || ''
+          story: song?.story || '',
+          storyAuthorized: Boolean(song?.storyAuthorized)
         }))
       };
 
@@ -136,9 +182,9 @@ const CreateRequest: React.FC<CreateRequestProps> = ({ user }) => {
         
         {step === 1 && (
           <div className="text-center animate-in fade-in">
-            <h1 className="text-3xl font-serif mb-8 italic">Plan</h1>
-            <div className="bg-orange-900/20 border border-orange-900/50 py-3 rounded-xl mb-8 text-orange-400 text-sm font-bold flex items-center justify-center gap-2">
-              <Zap size={14} /> Promoción por Tiempo Limitado
+            <h1 className="text-3xl font-serif mb-8 italic">Precios</h1>
+            <div className="bg-orange-900/20 border border-orange-900/50 py-3 px-4 rounded-xl mb-8 text-accent text-base font-bold flex items-center justify-center gap-2 text-center">
+              <Zap size={14} className="flex-shrink-0" /> Paga 50% al realizar la solicitud y 50% restante al recibir tu canción.
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
               {PACKAGES.map((pkg) => (
@@ -234,14 +280,42 @@ const CreateRequest: React.FC<CreateRequestProps> = ({ user }) => {
                     placeholder="Describe detalles, nombres, anécdotas..."
                     className="w-full bg-[#1a1a1a] border border-gray-800 rounded-2xl p-6 text-white h-64 focus:border-emerald-500 outline-none transition-all resize-none"
                   />
+                  <label
+                    htmlFor={`story-authorization-${currentSongIndex}`}
+                    className="mt-4 flex items-start gap-3 cursor-pointer text-sm text-gray-300 leading-relaxed"
+                  >
+                    <input
+                      id={`story-authorization-${currentSongIndex}`}
+                      type="checkbox"
+                      checked={Boolean(songsData[currentSongIndex]?.storyAuthorized)}
+                      onChange={(e) => {
+                        updateCurrentSong('storyAuthorized', e.target.checked);
+                        if (e.target.checked) {
+                          setErrorMessage(null);
+                        }
+                      }}
+                      required
+                      aria-required="true"
+                      className="mt-1 h-4 w-4 flex-shrink-0 accent-emerald-500 cursor-pointer"
+                    />
+                    <span>
+                      Autorizo a Tu Canción a utilizar la historia, textos e información que he proporcionado exclusivamente para crear y producir mi canción personalizada.
+                    </span>
+                  </label>
                 </div>
 
                 <div className="flex justify-between items-center border-t border-gray-800 pt-8">
-                  <button onClick={() => setSubStep(1)} className="text-gray-500 hover:text-white flex items-center gap-2 transition-all">
+                  <button onClick={() => { setErrorMessage(null); setSubStep(1); }} className="text-gray-500 hover:text-white flex items-center gap-2 transition-all">
                     <ChevronRight size={18} className="rotate-180" /> Atrás: Estilo
                   </button>
                   <button 
-                    onClick={() => { 
+                    disabled={!songsData[currentSongIndex]?.storyAuthorized}
+                    onClick={() => {
+                      if (!songsData[currentSongIndex]?.storyAuthorized) {
+                        setErrorMessage("Debes autorizar el uso de esta historia para poder continuar.");
+                        return;
+                      }
+                      setErrorMessage(null);
                       if (selectedPackage && currentSongIndex < selectedPackage.songs - 1) { 
                         setCurrentSongIndex(currentSongIndex + 1); 
                         setSubStep(1);
@@ -250,7 +324,7 @@ const CreateRequest: React.FC<CreateRequestProps> = ({ user }) => {
                         setStep(3); 
                       } 
                     }} 
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-10 py-3 rounded-full font-bold flex items-center gap-2 transition-all"
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white px-10 py-3 rounded-full font-bold flex items-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-emerald-600"
                   >
                     {selectedPackage && currentSongIndex < selectedPackage.songs - 1 ? "Siguiente Canción" : "Ir al Pago"} <ChevronRight size={18} />
                   </button>

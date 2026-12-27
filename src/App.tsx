@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Examples from './pages/Examples';
+import Pricing from './pages/Pricing';
 import Auth from './pages/Auth';
 import CreateRequest from './pages/CreateRequest';
 import Dashboard from './pages/Dashboard';
@@ -42,6 +43,7 @@ const App: React.FC = () => {
         <Routes>
           <Route path="/" element={<Home user={user} />} />
           <Route path="/examples" element={<Examples />} />
+          <Route path="/precios" element={<Pricing />} />
           <Route path="/legal" element={<Legal />} />
           <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth onLogin={handleLogin} />} />
           <Route path="/create" element={user ? <CreateRequest user={user} /> : <Navigate to="/auth" />} />

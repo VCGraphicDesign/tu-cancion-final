@@ -8,3 +8,40 @@ body {
   background-color: black;
   color: white;
 }
+
+@keyframes headerNoteDrift {
+  0% {
+    transform: translate3d(-48px, 0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--note-opacity, 0.30);
+  }
+  88% {
+    opacity: var(--note-opacity, 0.30);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 48px), 0, 0);
+    opacity: 0;
+  }
+}
+
+.header-note-drift {
+  position: absolute;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-name: headerNoteDrift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-note-drift {
+    animation: none;
+    opacity: 0;
+  }
+}
+

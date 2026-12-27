@@ -1,16 +1,27 @@
 
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight, Quote, Music2, Gift } from 'lucide-react';
 import { User } from '../types';
+import PricingShowcase from '../components/PricingShowcase';
 
 interface HomeProps {
   user: User | null;
 }
 
 const Home: React.FC<HomeProps> = ({ user }) => {
+  const location = useLocation();
   // If user is logged in, CTAs go to Create. If not, they go to Auth.
   const ctaLink = (user && user.uid) ? "/create" : "/auth";
+
+  useEffect(() => {
+    if (location.hash === '#precios') {
+      const element = document.getElementById('precios');
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, [location.hash, location.key]);
 
   return (
     <div className="flex flex-col">
@@ -47,6 +58,8 @@ const Home: React.FC<HomeProps> = ({ user }) => {
             </div>
         </div>
       </section>
+
+      <PricingShowcase variant="home" />
 
       {/* Features Grid */}
       <section className="py-20 bg-surface/30">

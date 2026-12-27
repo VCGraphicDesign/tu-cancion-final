@@ -54,6 +54,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({ user }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [receiptAuthorized, setReceiptAuthorized] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isBankListOpen, setIsBankListOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -80,10 +81,12 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({ user }) => {
     }
 
     setSelectedFile(file);
+    setReceiptAuthorized(false);
   };
 
   const handleRemoveFile = () => {
     setSelectedFile(null);
+    setReceiptAuthorized(false);
     setErrorMessage(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -103,6 +106,11 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({ user }) => {
 
     if (!selectedFile) {
       setErrorMessage('Por favor, adjunta el comprobante de transferencia bancaria antes de enviar.');
+      return;
+    }
+
+    if (!receiptAuthorized) {
+      setErrorMessage('Debes autorizar el uso de los datos personales contenidos en el comprobante de pago antes de enviarlo.');
       return;
     }
 
@@ -310,29 +318,57 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({ user }) => {
               </span>
             </label>
           ) : (
-            <div className="bg-white/5 border border-white/15 rounded-xl p-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 overflow-hidden">
-                <div className="w-9 h-9 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
-                  <FileText size={18} />
+            <div className="space-y-3">
+              <div className="bg-white/5 border border-white/15 rounded-xl p-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 overflow-hidden">
+                  <div className="w-9 h-9 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
+                    <FileText size={18} />
+                  </div>
+                  <div className="overflow-hidden text-left">
+                    <p className="text-sm font-semibold text-white truncate max-w-[210px]" title={selectedFile.name}>
+                      {selectedFile.name}
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+                    </p>
+                  </div>
                 </div>
-                <div className="overflow-hidden text-left">
-                  <p className="text-sm font-semibold text-white truncate max-w-[210px]" title={selectedFile.name}>
-                    {selectedFile.name}
-                  </p>
-                  <p className="text-xs text-gray-400">
-                    {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
-                  </p>
-                </div>
+                <button 
+                  type="button"
+                  onClick={handleRemoveFile}
+                  disabled={isProcessing}
+                  className="text-gray-400 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-50"
+                  title="Quitar archivo"
+                >
+                  <X size={18} />
+                </button>
               </div>
-              <button 
-                type="button"
-                onClick={handleRemoveFile}
-                disabled={isProcessing}
-                className="text-gray-400 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-50"
-                title="Quitar archivo"
+
+              <label
+                htmlFor="receipt-authorization"
+                className={`flex items-start gap-2.5 p-3 rounded-xl border border-white/10 bg-white/[0.02] text-left text-xs text-gray-300 leading-relaxed transition-colors ${
+                  isProcessing ? 'opacity-50 pointer-events-none' : 'cursor-pointer hover:border-orange-500/40'
+                }`}
               >
-                <X size={18} />
-              </button>
+                <input
+                  id="receipt-authorization"
+                  type="checkbox"
+                  checked={receiptAuthorized}
+                  onChange={(e) => {
+                    setReceiptAuthorized(e.target.checked);
+                    if (e.target.checked) {
+                      setErrorMessage(null);
+                    }
+                  }}
+                  disabled={isProcessing}
+                  required
+                  aria-required="true"
+                  className="mt-0.5 h-4 w-4 flex-shrink-0 accent-orange-500 cursor-pointer"
+                />
+                <span>
+                  Autorizo a Tu Canción a utilizar mis datos personales contenidos en el comprobante de pago exclusivamente para verificar y registrar mi pago.
+                </span>
+              </label>
             </div>
           )}
         </div>
@@ -348,9 +384,9 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({ user }) => {
         {/* BOTÓN ENVIAR COMPROBANTE */}
         <button
           onClick={handlePayment}
-          disabled={isProcessing || !selectedFile}
+          disabled={isProcessing || !selectedFile || !receiptAuthorized}
           className={`w-full py-4 bg-orange-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-all ${
-            isProcessing || !selectedFile
+            isProcessing || !selectedFile || !receiptAuthorized
               ? 'opacity-50 cursor-not-allowed' 
               : 'hover:bg-orange-600 shadow-lg shadow-orange-500/20 active:scale-[0.99]'
           }`}

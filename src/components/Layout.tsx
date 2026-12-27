@@ -1,7 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Home, LayoutDashboard, Menu, X, Music } from 'lucide-react';
+import { Home, LayoutDashboard, Menu, X, Music, Music2 } from 'lucide-react';
 import { authService } from '../services/firebase';
+
+const VISITS_ENDPOINT = 'https://abacus.jasoncameron.dev/hit/tucancion.app/visitas';
+let visitsRequestPromise: Promise<number | null> | null = null;
+
+const fetchVisitsOnce = (): Promise<number | null> => {
+  if (!visitsRequestPromise) {
+    visitsRequestPromise = fetch(VISITS_ENDPOINT)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) =>
+        typeof data?.value === 'number' && Number.isFinite(data.value) ? data.value : null
+      )
+      .catch(() => null);
+  }
+  return visitsRequestPromise;
+};
 
 interface LayoutProps {
   user: any; 
@@ -11,29 +26,87 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [visits, setVisits] = useState<number | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    fetchVisitsOnce().then((value) => {
+      if (isMountedRef.current && value !== null) {
+        setVisits(value);
+      }
+    });
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // URL de tu logo
-  const logoUrl = "https://firebasestorage.googleapis.com/v0/b/tu-cancion-final.firebasestorage.app/o/imagenes%2FCopilot_20251205_144321.png?alt=media&token=31933ff4-5cd3-4aa7-a579-29bbbd598ee4";
+  const logoUrl = "https://firebasestorage.googleapis.com/v0/b/tu-cancion-final.firebasestorage.app/o/imagenes%2FLogo_Tu_Cancion_3D_png_redimencionada_sin%20fondo.png?alt=media&token=ce000dcc-c18d-47a1-a9ec-e228fe03e5cc";
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* HEADER: Botón Admin intacto entre Inicio y Ejemplos */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-100 py-3 shadow-sm">
-        <div className="container mx-auto px-6 flex items-center justify-between">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-100 py-4 shadow-sm">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+        >
+          <span
+            className="header-note-drift text-[#64748b] top-[20%]"
+            style={{ ['--note-opacity' as string]: '0.50', animationDuration: '32s', animationDelay: '-6s' }}
+          >
+            <Music size={22} strokeWidth={1.9} />
+          </span>
+          <span
+            className="header-note-drift hidden sm:inline-flex text-[#64748b] top-[52%]"
+            style={{ ['--note-opacity' as string]: '0.50', animationDuration: '38s', animationDelay: '-19s' }}
+          >
+            <Music2 size={26} strokeWidth={2} />
+          </span>
+          <span
+            className="header-note-drift text-[#64748b] top-[76%]"
+            style={{ ['--note-opacity' as string]: '0.50', animationDuration: '28s', animationDelay: '-14s' }}
+          >
+            <Music size={20} strokeWidth={1.8} />
+          </span>
+          <span
+            className="header-note-drift hidden md:inline-flex text-[#64748b] top-[26%]"
+            style={{ ['--note-opacity' as string]: '0.50', animationDuration: '36s', animationDelay: '-25s' }}
+          >
+            <Music2 size={22} strokeWidth={1.9} />
+          </span>
+          <span
+            className="header-note-drift text-[#64748b] top-[50%]"
+            style={{ ['--note-opacity' as string]: '0.50', animationDuration: '30s', animationDelay: '-2s' }}
+          >
+            <Music size={24} strokeWidth={2} />
+          </span>
+          <span
+            className="header-note-drift hidden lg:inline-flex text-[#64748b] top-[72%]"
+            style={{ ['--note-opacity' as string]: '0.50', animationDuration: '34s', animationDelay: '-29s' }}
+          >
+            <Music2 size={25} strokeWidth={1.9} />
+          </span>
+        </div>
+
+        <div className="container mx-auto px-6 flex items-center justify-between relative z-10">
           
-          {/* LOGO: Mantiene dimensiones h-24 y min-width 180px */}
-          <Link to="/" className="flex items-center">
+          {/* LOGO: Mantiene dimensiones h-[135px] y min-width 180px */}
+          <Link to="/" className="flex items-center lg:ml-[3cm]">
             <img 
               src={logoUrl} 
               alt="Tu Canción Logo" 
-              className="h-24 w-auto object-contain"
+              className="h-[135px] w-auto object-contain"
               style={{ minWidth: '180px' }}
             />
           </Link>
 
           {/* NAVEGACIÓN: Sin cambios, Admin presente */}
-          <nav className="hidden md:flex items-center gap-10">
-            <Link to="/" className="text-[15px] font-bold text-[#1e5d4d] flex items-center gap-2">
+          <nav className="hidden md:flex items-center md:gap-4 lg:gap-8 xl:mr-20">
+            <Link to="/" className="text-[17px] font-bold text-[#1e5d4d] flex items-center gap-2">
               <Home size={20} />
               Inicio
             </Link>
@@ -41,26 +114,30 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
             {user && user.email === 'admin@tucancion.app' && (
               <Link 
                 to="/admin"
-                className="text-[15px] font-bold text-[#1e5d4d] flex items-center gap-2"
+                className="text-[17px] font-bold text-[#1e5d4d] flex items-center gap-2"
               >
                 <LayoutDashboard size={20} />
                 Admin
               </Link>
             )}
 
-            <Link to="/examples" className="text-[15px] font-bold text-[#1e5d4d]">
+            <Link to="/examples" className="text-[17px] font-bold text-[#1e5d4d]">
               Ejemplos
+            </Link>
+
+            <Link to="/#precios" className="text-[17px] font-bold text-[#1e5d4d]">
+              Precios
             </Link>
             
             {user ? (
-              <Link to="/create" className="bg-[#007f6e] text-white px-9 py-3 rounded-full text-[15px] font-bold shadow-md hover:bg-[#006658] transition-all">
+              <Link to="/create" className="bg-[#007f6e] text-white px-9 py-3 rounded-full text-[17px] font-bold shadow-md hover:bg-[#006658] transition-all">
                 Empezar a Crear
               </Link>
             ) : (
               <Link 
                 to="/auth"
                 onClick={() => sessionStorage.setItem('authDestination', 'create')}
-                className="bg-[#007f6e] text-white px-9 py-3 rounded-full text-[15px] font-bold shadow-md hover:bg-[#006658] transition-all"
+                className="bg-[#007f6e] text-white px-9 py-3 rounded-full text-[17px] font-bold shadow-md hover:bg-[#006658] transition-all"
               >
                 Empezar a Crear
               </Link>
@@ -76,7 +153,7 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
                 // Forzar recarga completa
                 window.location.replace('/');
               }}
-             className="bg-red-600 text-white px-6 py-3 rounded-full text-[15px] font-bold shadow-md hover:bg-red-700 transition-all"
+             className="bg-red-600 text-white px-6 py-3 rounded-full text-[17px] font-bold shadow-md hover:bg-red-700 transition-all"
   >
              Cerrar Sesión
             </button>
@@ -95,11 +172,11 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
 
         {/* Menú móvil desplegable */}
         {isMobileMenuOpen && (
-          <nav className="md:hidden border-t border-gray-100 mt-3 pt-4 pb-2 px-6 bg-white flex flex-col gap-4 max-h-[calc(100vh-100px)] overflow-y-auto">
+          <nav className="md:hidden border-t border-gray-100 mt-3 pt-4 pb-2 px-6 bg-white flex flex-col gap-4 max-h-[calc(100vh-168px)] overflow-y-auto relative z-10">
             <Link 
               to="/" 
               onClick={() => setIsMobileMenuOpen(false)}
-              className="text-[15px] font-bold text-[#1e5d4d] flex items-center gap-2 py-2"
+              className="text-[17px] font-bold text-[#1e5d4d] flex items-center gap-2 py-2"
             >
               <Home size={20} />
               Inicio
@@ -109,7 +186,7 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
               <Link 
                 to="/admin"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="text-[15px] font-bold text-[#1e5d4d] flex items-center gap-2 py-2"
+                className="text-[17px] font-bold text-[#1e5d4d] flex items-center gap-2 py-2"
               >
                 <LayoutDashboard size={20} />
                 Admin
@@ -119,16 +196,24 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
             <Link 
               to="/examples" 
               onClick={() => setIsMobileMenuOpen(false)}
-              className="text-[15px] font-bold text-[#1e5d4d] py-2"
+              className="text-[17px] font-bold text-[#1e5d4d] py-2"
             >
               Ejemplos
+            </Link>
+
+            <Link 
+              to="/#precios" 
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="text-[17px] font-bold text-[#1e5d4d] py-2"
+            >
+              Precios
             </Link>
             
             {user ? (
               <Link 
                 to="/create" 
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="bg-[#007f6e] text-white px-9 py-3 rounded-full text-[15px] font-bold shadow-md hover:bg-[#006658] transition-all text-center"
+                className="bg-[#007f6e] text-white px-9 py-3 rounded-full text-[17px] font-bold shadow-md hover:bg-[#006658] transition-all text-center"
               >
                 Empezar a Crear
               </Link>
@@ -139,7 +224,7 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
                   sessionStorage.setItem('authDestination', 'create');
                   setIsMobileMenuOpen(false);
                 }}
-                className="bg-[#007f6e] text-white px-9 py-3 rounded-full text-[15px] font-bold shadow-md hover:bg-[#006658] transition-all text-center"
+                className="bg-[#007f6e] text-white px-9 py-3 rounded-full text-[17px] font-bold shadow-md hover:bg-[#006658] transition-all text-center"
               >
                 Empezar a Crear
               </Link>
@@ -157,7 +242,7 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
                   // Forzar recarga completa
                   window.location.replace('/');
                 }}
-                className="bg-red-600 text-white px-6 py-3 rounded-full text-[15px] font-bold shadow-md hover:bg-red-700 transition-all text-center"
+                className="bg-red-600 text-white px-6 py-3 rounded-full text-[17px] font-bold shadow-md hover:bg-red-700 transition-all text-center"
               >
                 Cerrar Sesión
               </button>
@@ -167,7 +252,7 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
       </header>
 
       {/* CUERPO: Mantiene el fondo original bg-background */}
-      <main className="flex-grow pt-32 bg-background">
+      <main className="flex-grow pt-[172px] bg-background">
         {children}
       </main>
 
@@ -204,14 +289,17 @@ const Layout: React.FC<LayoutProps> = ({ children, user, onLogout }) => {
             <div>
               <h4 className="text-white font-bold mb-4">Legal</h4>
               <ul className="space-y-2 text-sm">
-                <li><Link to="/legal#terminos" className="hover:text-white transition-colors">Términos</Link></li>
-                <li><Link to="/legal#privacidad" className="hover:text-white transition-colors">Privacidad</Link></li>
-                <li><Link to="/legal#reembolsos" className="hover:text-white transition-colors">Reembolsos</Link></li>
+                <li><Link to="/legal" className="hover:text-white transition-colors">Política de Privacidad y Tratamiento de Datos Personales</Link></li>
               </ul>
             </div>
           </div>
           <div className="mt-12 pt-8 border-t border-white/5 text-center text-xs">
             © {new Date().getFullYear()} Tu Canción. Todos los derechos reservados.
+            {visits !== null && (
+              <p className="mt-2 text-[11px] text-gray-500 tabular-nums">
+                Visitas: {visits.toLocaleString('es-CL')}
+              </p>
+            )}
           </div>
         </div>
       </footer>

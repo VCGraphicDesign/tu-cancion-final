@@ -91,8 +91,8 @@ export const authService = {
 
 export const orderService = {
   create: async (userId: string, request: Partial<SongRequest> & { package: 'single' | 'duo' | 'trio'; customerEmail?: string; customerName?: string; songsData?: any[]; price?: number }): Promise<Order> => {
-    const defaultPrices = { single: 30000, duo: 45000, trio: 60000 };
-    const price = request.price || defaultPrices[request.package] || 30000;
+    const defaultPrices = { single: 9990, duo: 14990, trio: 19990 };
+    const price = request.price || defaultPrices[request.package] || 9990;
     const newOrderData = {
       userId,
       customerEmail: request.customerEmail || '',
@@ -178,7 +178,9 @@ const mapUser = (fbUser: FirebaseUser): User => {
 };
 
 export const calculateEstimatedPrice = (genre: string, instruments: string[], pkg: string): number => {
-  return 30000;
+  if (pkg === 'duo') return 14990;
+  if (pkg === 'trio') return 19990;
+  return 9990;
 };
 
 export const firebaseInfo = "Conexión Real de Firebase Activa";

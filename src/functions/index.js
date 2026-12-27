@@ -141,11 +141,42 @@ exports.sendEmail = functions.https
         });
       });
 
+      const fallbackPrices = {
+        single: 9990,
+        duo: 14990,
+        trio: 19990
+      };
+      const normalizedPackageType =
+        packageType === 'duo' ? 'duo' : packageType === 'trio' ? 'trio' : 'single';
+      const fallbackTotalPrice = fallbackPrices[normalizedPackageType];
+      const parsedPrice = Number(pedidoReal.price);
+      const totalPrice =
+        pedidoReal.price !== undefined &&
+        pedidoReal.price !== null &&
+        Number.isFinite(parsedPrice) &&
+        parsedPrice > 0
+          ? parsedPrice
+          : fallbackTotalPrice;
+      const parsedDeposit = Number(pedidoReal.depositAmount);
+      const depositAmount =
+        pedidoReal.depositAmount !== undefined &&
+        pedidoReal.depositAmount !== null &&
+        Number.isFinite(parsedDeposit) &&
+        parsedDeposit >= 0
+          ? parsedDeposit
+          : totalPrice / 2;
+      const remainingAmount = Math.max(0, totalPrice - depositAmount);
+
       const packageInfo = {
-        name: packageType === 'single' ? '1 Canción' : packageType === 'duo' ? '2 Canciones' : '3 Canciones',
-        totalPrice: packageType === 'single' ? 30000 : packageType === 'duo' ? 45000 : 60000,
-        depositAmount: packageType === 'single' ? 15000 : packageType === 'duo' ? 22500 : 30000,
-        remainingAmount: packageType === 'single' ? 15000 : packageType === 'duo' ? 22500 : 30000
+        name:
+          normalizedPackageType === 'single'
+            ? '1 Canción'
+            : normalizedPackageType === 'duo'
+              ? '2 Canciones'
+              : '3 Canciones',
+        totalPrice,
+        depositAmount,
+        remainingAmount
       };
 
       // Validar estructura mínima del pedido
@@ -383,7 +414,7 @@ exports.sendEmail = functions.https
                       
                       <!-- MENSAJE DE BIENVENIDA -->
                       <div style="padding: 30px 25px; text-align: center; border-bottom: 1px solid #e9ecef;">
-                          <h2 style="margin: 0 0 20px 0; color: #2c3e50; font-size: 24px; font-weight: bold;">¡Hola ${customerName}! 🎉</h2>
+                          <h2 style="margin: 0 0 20px 0; color: #2c3e50; font-size: 24px; font-weight: bold;">¡Hola, ${customerName}! 🎉</h2>
                           <p style="margin: 0; line-height: 1.6; color: #495057; font-size: 16px;">
                               Queremos expresarte nuestro más sincero <strong style="color: #28a745;">agradecimiento</strong> por elegirnos 
                               para crear esa canción especial que tienes en mente. ¡Es un honor ser parte de tu proyecto!
@@ -460,6 +491,22 @@ exports.sendEmail = functions.https
                           </div>
                       </div>
                       
+                      <!-- CONDICIONES DE RETRACTO Y DEVOLUCIÓN -->
+                      <div style="padding: 25px; border-bottom: 1px solid #e9ecef;">
+                          <div style="display: flex; align-items: center; margin-bottom: 15px;">
+                              <div style="font-size: 24px; margin-right: 12px;">📌</div>
+                              <h3 style="margin: 0; color: #2c3e50; font-size: 20px;">Condiciones de retracto y devolución</h3>
+                          </div>
+                          <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #6c757d;">
+                              <p style="margin: 0 0 12px 0; font-size: 14px; color: #495057; line-height: 1.6;">
+                                  Podrás retractarte de tu solicitud y solicitar la devolución íntegra del 50% que hayas pagado, siempre que todavía no te hayamos enviado el demo de tu canción.
+                              </p>
+                              <p style="margin: 0; font-size: 14px; color: #495057; line-height: 1.6;">
+                                  Una vez enviado el demo, se entenderá acreditado el inicio de la producción y no corresponderá la devolución del pago por retracto o simple arrepentimiento, conforme a las condiciones informadas en nuestros Términos y Condiciones.
+                              </p>
+                          </div>
+                      </div>
+                      
                       <!-- CONTACTO Y SOPORTE -->
                       <div style="padding: 25px;">
                           <div style="display: flex; align-items: center; margin-bottom: 15px;">
@@ -484,9 +531,10 @@ exports.sendEmail = functions.https
                   <!-- FOOTER -->
                   <div style="background-color: #2c3e50; color: white; padding: 25px 20px; text-align: center; border-radius: 0 0 12px 12px;">
                       <p style="margin: 0 0 10px 0; font-size: 16px; font-weight: bold;">¡Gracias por elegir Tu Canción! 🎵</p>
-                      <p style="margin: 0; font-size: 14px; opacity: 0.9;">Donde cada nota cuenta tu historia</p>
+                      <p style="margin: 0; font-size: 14px; opacity: 0.9;">Donde cada nota cuenta tu historia.</p>
                       <p style="margin: 15px 0 0 0; font-size: 12px; opacity: 0.7;">
-                          Este email fue enviado automáticamente | Fecha: ${new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago' })}
+                          Este email fue enviado automáticamente por Tu Canción.<br />
+                          Fecha: ${new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago' })}
                       </p>
                   </div>
               </div>
