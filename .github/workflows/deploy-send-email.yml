@@ -1,0 +1,62 @@
+name: Deploy sendEmail Cloud Function
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'src/functions/**'
+      - '.github/workflows/deploy-send-email.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-send-email
+  cancel-in-progress: false
+
+jobs:
+  deploy_send_email:
+    name: Deploy functions:sendEmail
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install function dependencies
+        working-directory: src/functions
+        run: npm install --no-audit --no-fund
+
+      - name: Validate sendEmail source syntax
+        run: node --check src/functions/index.js
+
+      - name: Configure Firebase service account credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TU_CANCION_FINAL }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "Error: el secreto FIREBASE_SERVICE_ACCOUNT_TU_CANCION_FINAL no está configurado o está vacío."
+            exit 1
+          fi
+          umask 077
+          CREDENTIALS_PATH="$RUNNER_TEMP/firebase-service-account.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CREDENTIALS_PATH"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$CREDENTIALS_PATH" >> "$GITHUB_ENV"
+
+      - name: Deploy only sendEmail function
+        run: |
+          npx --yes firebase-tools deploy \
+            --only functions:sendEmail \
+            --project tu-cancion-final \
+            --non-interactive
+
+      - name: Cleanup credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-service-account.json"
