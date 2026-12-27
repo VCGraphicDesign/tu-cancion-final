@@ -97,6 +97,54 @@ const Examples: React.FC = () => {
                     </div>
                 ))}
             </div>
+
+            <div className="mt-8 flex flex-col md:flex-row items-start gap-6">
+                <div className="w-fit flex-shrink-0 overflow-hidden rounded-xl border border-white/10 shadow-lg bg-surface">
+                    <img
+                        src="https://firebasestorage.googleapis.com/v0/b/tu-cancion-final.firebasestorage.app/o/imagenes%2FLimbus%20Abyss-Liminal.png?alt=media&token=2881e516-70d8-4352-9019-49232e057294"
+                        alt="Limbus Avis – Liminal"
+                        className="w-[251px] h-[251px] max-w-full block object-contain"
+                    />
+                </div>
+
+                <div className="flex-1 text-left space-y-3 text-[#568AAD]">
+                    <h3 className="text-xl md:text-2xl font-serif font-bold leading-snug">
+                        Una experiencia que va más allá de una canción
+                    </h3>
+                    <p className="text-sm md:text-base leading-relaxed">
+                        Te presentamos el primer álbum creado con las herramientas de TuCancion.app: una experiencia musical que representa hasta dónde pueden llegar las ideas, las emociones y la creatividad cuando se transforman en música.
+                    </p>
+                    <p className="text-sm md:text-base leading-relaxed">
+                        Conoce <strong className="font-bold">Limbus Abyss – Liminal</strong> en tu plataforma favorita.
+                    </p>
+                    <div className="flex flex-col items-start gap-2 pt-1">
+                        <a
+                            href="https://www.youtube.com/watch?v=Awl5zkr9-E0&list=OLAK5uy_mhVJ0vys0OmkkPYqhyI8bs1TQTGQV_Tkw"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-sm md:text-base font-semibold text-[#568AAD] hover:underline"
+                        >
+                            YouTube
+                        </a>
+                        <a
+                            href="https://open.spotify.com/intl-es/album/5oEp6T76VdVahMCfHXf5mx"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-sm md:text-base font-semibold text-[#568AAD] hover:underline"
+                        >
+                            Spotify
+                        </a>
+                        <a
+                            href="https://www.tiktok.com/@limbus.abyss"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-sm md:text-base font-semibold text-[#568AAD] hover:underline"
+                        >
+                            TikTok
+                        </a>
+                    </div>
+                </div>
+            </div>
             
             <div className="mt-16 text-center">
                  <p className="text-gray-400 text-sm mb-4">¿Te gustó lo que escuchaste?</p>
