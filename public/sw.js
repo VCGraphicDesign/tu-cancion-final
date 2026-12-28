@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tucancion-pwa-v2';
+const CACHE_NAME = 'tucancion-pwa-v3';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -6,9 +6,9 @@ const PRECACHE_ASSETS = [
   '/manifest.webmanifest',
   '/favicon.ico',
   '/apple-touch-icon.png',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/maskable-icon-512x512.png'
+  '/pwa-192x192.png?v=2',
+  '/pwa-512x512.png?v=2',
+  '/maskable-icon-512x512.png?v=2'
 ];
 
 // 1. Instalación: precarga de recursos básicos y activación inmediata
